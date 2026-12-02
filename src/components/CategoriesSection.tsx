@@ -1,86 +1,159 @@
 import React from "react";
+import Link from "next/link";
 import { CATEGORIES } from "@/data/catalog";
 import { ArrowRightIcon } from "./Icons";
 import { PrototypeImage } from "./PrototypeImage";
+import { RevealOnScroll } from "./RevealOnScroll";
 
-interface CategoriesSectionProps {
-  onSelectCategoryEnquiry: (categoryName: string) => void;
-}
+export function CategoriesSection() {
+  const [vegetables, greens, spices, dried] = CATEGORIES;
 
-export function CategoriesSection({
-  onSelectCategoryEnquiry,
-}: CategoriesSectionProps) {
   return (
-    <section id="categories" className="bg-[#faf9f5] py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1e4d2b]">
-              Our Range
+    <section
+      id="categories"
+      className="border-t border-[#dfd8ca] bg-[#faf7f0] py-20 sm:py-24"
+    >
+      <RevealOnScroll className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="max-w-xl">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#1c442d]">
+              Category Preview
             </p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-[#18221b] sm:text-4xl">
-              Product Categories
+            <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-[#1c221d] sm:text-4xl lg:text-[2.5rem]">
+              Fresh Produce to Dried Specialties
             </h2>
-            <p className="mt-3 text-base text-[#4a5a4e]">
-              Explore the core food categories supplied by VELAN COMMERCIALS,
-              spanning daily fresh produce, culinary spices, and dried food
-              products.
-            </p>
           </div>
-          <a
-            href="#contact"
-            onClick={() => onSelectCategoryEnquiry("General Category Enquiry")}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1e4d2b] transition-colors hover:text-[#14361d]"
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#1c442d] transition-colors hover:text-[#153522]"
           >
-            Request Availability Info
+            Browse Products Page
             <ArrowRightIcon className="h-4 w-4" />
-          </a>
+          </Link>
         </div>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-          {CATEGORIES.map((category) => (
-            <article
-              key={category.id}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-[#e2e6df] bg-white shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:border-[#c2d1bc] hover:shadow-md"
-            >
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#eef3eb]">
-                <PrototypeImage
-                  src={category.imageUrl}
-                  alt={category.imageAlt}
-                  fallbackLabel={category.name}
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 33vw, 20vw"
-                />
-                <span className="absolute left-3 top-3 rounded-full bg-white/92 px-2.5 py-1 text-[11px] font-semibold text-[#1e4d2b] shadow-2xs backdrop-blur-xs">
-                  {category.accentLabel}
-                </span>
-              </div>
-
-              <div className="flex flex-1 flex-col p-5">
-                <p className="text-xs font-medium text-[#5c6d60]">
-                  {category.subtitle}
+        {/* Varied 4-Category Editorial Layout: Row 1 (7/5), Row 2 (5/7) */}
+        <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:gap-10">
+          <Link
+            href={`/products/${vegetables.slug}`}
+            className="group block min-w-0 lg:col-span-7"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#e9efe5]">
+              <PrototypeImage
+                src={vegetables.imageUrl}
+                alt={vegetables.imageAlt}
+                fallbackLabel={vegetables.name}
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                sizes="(max-width: 1024px) 100vw, 58vw"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-[#dfd8ca] pb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5b2e]">
+                  {vegetables.subtitle}
                 </p>
-                <h3 className="mt-1 text-lg font-bold text-[#18221b]">
-                  {category.name}
+                <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1c221d] transition-colors group-hover:text-[#1c442d]">
+                  {vegetables.name}
                 </h3>
-                <p className="mt-2 flex-1 text-sm leading-relaxed text-[#4a5a4e]">
-                  {category.description}
-                </p>
-                <div className="mt-4 pt-3 border-t border-[#f0f3ee]">
-                  <a
-                    href="#contact"
-                    onClick={() => onSelectCategoryEnquiry(category.name)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#1e4d2b] transition-colors group-hover:text-[#14361d]"
-                  >
-                    Enquire
-                    <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
-                  </a>
-                </div>
               </div>
-            </article>
-          ))}
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
+                Browse
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href={`/products/${greens.slug}`}
+            className="group block min-w-0 lg:col-span-5"
+          >
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#e9efe5] lg:aspect-[5/3.68]">
+              <PrototypeImage
+                src={greens.imageUrl}
+                alt={greens.imageAlt}
+                fallbackLabel={greens.name}
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                sizes="(max-width: 1024px) 100vw, 40vw"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-[#dfd8ca] pb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1c442d]">
+                  {greens.subtitle}
+                </p>
+                <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1c221d] transition-colors group-hover:text-[#1c442d]">
+                  {greens.name}
+                </h3>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
+                Browse
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </div>
+          </Link>
         </div>
-      </div>
+
+        {/* Row 2: Spices (5 cols) + Dried & Processed Products (7 cols) */}
+        <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:gap-10">
+          <Link
+            href={`/products/${spices.slug}`}
+            className="group block min-w-0 lg:col-span-5"
+          >
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#e9efe5] lg:aspect-[5/3.68]">
+              <PrototypeImage
+                src={spices.imageUrl}
+                alt={spices.imageAlt}
+                fallbackLabel={spices.name}
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                sizes="(max-width: 1024px) 100vw, 40vw"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-[#dfd8ca] pb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5b2e]">
+                  {spices.subtitle}
+                </p>
+                <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1c221d] transition-colors group-hover:text-[#1c442d]">
+                  {spices.name}
+                </h3>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
+                Browse
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href={`/products/${dried.slug}`}
+            className="group block min-w-0 lg:col-span-7"
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#e9efe5]">
+              <PrototypeImage
+                src={dried.imageUrl}
+                alt={dried.imageAlt}
+                fallbackLabel={dried.name}
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                sizes="(max-width: 1024px) 100vw, 58vw"
+              />
+            </div>
+            <div className="mt-4 flex items-baseline justify-between gap-4 border-b border-[#dfd8ca] pb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1c442d]">
+                  {dried.subtitle}
+                </p>
+                <h3 className="mt-1 font-serif text-2xl font-semibold text-[#1c221d] transition-colors group-hover:text-[#1c442d]">
+                  {dried.name}
+                </h3>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
+                Browse
+                <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </span>
+            </div>
+          </Link>
+        </div>
+      </RevealOnScroll>
     </section>
   );
 }

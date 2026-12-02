@@ -1,20 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f5;
-  --foreground: #18221b;
+  --background: #faf7f0;
+  --foreground: #1c221d;
   --surface: #ffffff;
-  --surface-sage: #f1f5ee;
-  --border-warm: #e2e6df;
-  --brand-primary: #1e4d2b;
-  --brand-dark: #14361d;
-  --brand-accent: #2e6f40;
-  --harvest-warm: #b45309;
+  --surface-stone: #f3efe4;
+  --surface-sage: #e9efe5;
+  --border-hairline: #dfd8ca;
+  --brand-primary: #1c442d;
+  --brand-deep: #153522;
+  --brand-muted: #536256;
+  --accent-warm: #8a5b2e;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --font-serif: var(--font-fraunces);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -30,10 +32,10 @@ body {
     sans-serif;
 }
 
-@keyframes fadeInUp {
+@keyframes gentleFadeUp {
   from {
-    opacity: 0;
-    transform: translateY(14px);
+    opacity: 1;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -42,13 +44,19 @@ body {
 }
 
 .animate-fade-up {
-  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gentleFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.animate-fade-up-delay-1 {
-  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+.animate-fade-up-delay {
+  animation: gentleFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
-.animate-fade-up-delay-2 {
-  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade-up,
+  .animate-fade-up-delay {
+    animation: none;
+  }
 }
