@@ -206,30 +206,21 @@ export function ProductDetailClient({
               </div>
             )}
 
-            {/* Primary WhatsApp Enquiry + Email Options */}
-            <div className="mt-9 space-y-3">
+            {/* Primary WhatsApp Enquiry + Email Us */}
+            <div className="mt-9 grid gap-3 sm:grid-cols-2">
               <WhatsAppSlot
                 variant="primary"
                 label="Enquire on WhatsApp"
                 productName={product.name}
                 className="w-full"
               />
-
-              <div className="grid gap-3 sm:grid-cols-2">
-                <EmailSlot
-                  mode="enquiry"
-                  variant="light"
-                  label="Send Email Enquiry"
-                  productName={product.name}
-                  className="w-full"
-                />
-                <EmailSlot
-                  mode="direct"
-                  variant="light"
-                  label="Email Us"
-                  className="w-full"
-                />
-              </div>
+              <EmailSlot
+                mode="enquiry"
+                variant="light"
+                label="Email Us"
+                productName={product.name}
+                className="w-full py-3.5"
+              />
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#dfd8ca] pt-5 text-xs text-[#667268]">

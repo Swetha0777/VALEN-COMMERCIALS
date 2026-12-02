@@ -2,8 +2,8 @@
  * Business WhatsApp click-to-chat configuration and link builder.
  * Completely independent from email links.
  */
-export const WHATSAPP_NUMBER = "+919025078762";
-export const WHATSAPP_DISPLAY = "+91 90250 78762";
+export const WHATSAPP_NUMBER = "+919345307687";
+export const WHATSAPP_DISPLAY = "+91 9345307687";
 export const WHATSAPP_DIGITS = WHATSAPP_NUMBER.replace(/\D/g, "");
 
 export function buildWhatsAppEnquiryMessage(productName?: string): string {

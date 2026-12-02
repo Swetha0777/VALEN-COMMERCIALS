@@ -1,10 +1,11 @@
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { CATEGORIES, NAV_LINKS } from "@/data/catalog";
 import { BUSINESS_EMAIL, getDirectEmailUrl } from "@/lib/email";
 import { WHATSAPP_DISPLAY, getWhatsAppUrl } from "@/lib/whatsapp";
 import { EmailSlot } from "./EmailSlot";
-import { ArrowRightIcon, LeafIcon } from "./Icons";
+import { ArrowRightIcon } from "./Icons";
 import { WhatsAppSlot } from "./WhatsAppSlot";
 
 export function Footer() {
@@ -16,18 +17,17 @@ export function Footer() {
         <div className="grid gap-10 md:grid-cols-12">
           {/* Brand & Short Description */}
           <div className="md:col-span-4">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#235136] text-[#faf7f0]">
-                <LeafIcon className="h-4.5 w-4.5" />
-              </span>
-              <div>
-                <p className="font-serif text-lg font-semibold tracking-tight text-[#faf7f0]">
-                  VELAN COMMERCIALS
-                </p>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-[#a5c0aa]">
-                  Supermarket &amp; Food Supplier
-                </p>
-              </div>
+            <Link
+              href="/"
+              className="inline-flex items-center focus:outline-none"
+            >
+              <Image
+                src="/assets/brand/velan-commercials-logo-transparent.png"
+                alt="VELAN COMMERCIALS - Import & Export"
+                width={844}
+                height={165}
+                className="h-9 w-auto max-w-[220px] object-contain sm:h-11 sm:max-w-[260px]"
+              />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-[#b9cebd]">
               Supermarket and food-products supplier showcasing fresh
@@ -88,7 +88,7 @@ export function Footer() {
               Contact &amp; Enquiries
             </h3>
             <ul className="mt-4 space-y-2 text-xs leading-relaxed text-[#b9cebd]">
-              <li>[Business Address Placeholder]</li>
+              <li>Guziliyamparai, Dindigul - 624706, Tamil Nadu, India</li>
               <li>
                 WhatsApp:{" "}
                 <a

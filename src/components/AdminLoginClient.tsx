@@ -126,7 +126,9 @@ export function AdminLoginClient() {
         return;
       }
 
-      setResetSuccess("Password reset email sent. Please check your email.");
+      setResetSuccess(
+        "Password reset email sent. Please check your email and open the newest link once directly in this browser."
+      );
       setIsSendingReset(false);
     } catch {
       setResetError(

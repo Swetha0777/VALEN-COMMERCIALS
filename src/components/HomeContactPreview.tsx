@@ -42,7 +42,7 @@ export function HomeContactPreview() {
                 Address
               </dt>
               <dd className="mt-1 text-sm font-medium text-[#1c221d]">
-                [Business Address Placeholder]
+                Guziliyamparai, Dindigul - 624706, Tamil Nadu, India
               </dd>
             </div>
           </div>
@@ -93,7 +93,7 @@ export function HomeContactPreview() {
                 Hours
               </dt>
               <dd className="mt-1 text-sm font-medium text-[#1c221d]">
-                [Operating Hours Placeholder]
+                24/7
               </dd>
             </div>
           </div>

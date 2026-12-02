@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { NAV_LINKS } from "@/data/catalog";
-import { ArrowRightIcon, CloseIcon, LeafIcon, MenuIcon } from "./Icons";
+import { ArrowRightIcon, CloseIcon, MenuIcon } from "./Icons";
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -17,23 +18,20 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#dfd8ca]/85 bg-[#faf7f0]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand */}
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Official Brand Logo */}
         <Link
           href="/"
-          className="group flex items-center gap-3 focus:outline-none"
+          className="flex shrink-0 items-center py-1 focus:outline-none"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#1c442d] text-[#faf7f0] transition-transform duration-300 group-hover:scale-105">
-            <LeafIcon className="h-4.5 w-4.5" />
-          </span>
-          <span className="flex flex-col">
-            <span className="font-serif text-lg font-semibold tracking-tight text-[#1c221d] sm:text-xl">
-              VELAN COMMERCIALS
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#536256]">
-              Supermarket &amp; Food Supplier
-            </span>
-          </span>
+          <Image
+            src="/assets/brand/velan-commercials-logo-transparent.png"
+            alt="VELAN COMMERCIALS - Import & Export"
+            width={844}
+            height={165}
+            priority
+            className="h-9 w-auto max-w-[205px] object-contain sm:h-11 sm:max-w-[260px]"
+          />
         </Link>
 
         {/* Minimal Public Navigation: Home, Products, Contact */}

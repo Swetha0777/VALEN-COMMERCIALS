@@ -11,7 +11,7 @@ interface WhatsAppSlotProps {
 
 /**
  * Click-to-chat WhatsApp enquiry anchor opening the business WhatsApp chat
- * (+919025078762) with a prefilled general or product-specific message.
+ * with a prefilled general or product-specific message.
  */
 export function WhatsAppSlot({
   label,

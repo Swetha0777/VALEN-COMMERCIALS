@@ -9,6 +9,23 @@ export const metadata: Metadata = {
     "Set a new administrator password for VELAN COMMERCIALS management portal.",
 };
 
-export default function AdminResetPasswordPage() {
-  return <ResetPasswordClient />;
+interface AdminResetPasswordPageProps {
+  searchParams: Promise<{
+    error?: string;
+    error_code?: string;
+    error_description?: string;
+  }>;
+}
+
+export default async function AdminResetPasswordPage({
+  searchParams,
+}: AdminResetPasswordPageProps) {
+  const resolved = await searchParams;
+
+  return (
+    <ResetPasswordClient
+      initialErrorCode={resolved.error_code ?? resolved.error ?? null}
+      initialErrorDescription={resolved.error_description ?? null}
+    />
+  );
 }

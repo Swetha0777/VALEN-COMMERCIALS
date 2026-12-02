@@ -137,7 +137,7 @@ export function ContactSection({
               Business Contact Details
             </h2>
             <p className="mt-2 text-xs text-[#667268]">
-              Address and hours below are placeholders until finalized. WhatsApp
+              Reach out via WhatsApp, email, or the enquiry form below. WhatsApp
               and email links open your messaging or email application.
             </p>
 
@@ -149,7 +149,7 @@ export function ContactSection({
                     Business Address
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-[#1c221d]">
-                    [Business Address Placeholder]
+                    Guziliyamparai, Dindigul - 624706, Tamil Nadu, India
                   </dd>
                 </div>
               </div>
@@ -200,7 +200,7 @@ export function ContactSection({
                     Operating Hours
                   </dt>
                   <dd className="mt-1 text-sm font-medium text-[#1c221d]">
-                    [Operating Hours Placeholder]
+                    24/7
                   </dd>
                 </div>
               </div>
@@ -219,10 +219,6 @@ export function ContactSection({
                 className="w-full sm:w-auto"
               />
             </div>
-            <p className="mt-2.5 text-xs text-[#667268]">
-              Note: Email buttons open Gmail compose in a new tab; direct
-              server-side email sending will be added later.
-            </p>
           </div>
 
           {/* Enquiry Preview Form */}

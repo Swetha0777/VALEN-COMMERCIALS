@@ -5,6 +5,77 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { ArrowRightIcon, CheckCircleIcon, LeafIcon } from "./Icons";
 
+// Deduplicate one-time token/code verifications across React StrictMode
+// double-mounts so a single-use recovery credential is never consumed twice.
+const pendingTokenVerifications = new Map<
+  string,
+  Promise<{ error: string | null }>
+>();
+
+const pendingCodeExchanges = new Map<
+  string,
+  Promise<{ hasSession: boolean; error: string | null }>
+>();
+
+function verifyRecoveryTokenOnce(
+  tokenHash: string
+): Promise<{ error: string | null }> {
+  const existing = pendingTokenVerifications.get(tokenHash);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async () => {
+    const supabase = createClient();
+    const { error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "recovery",
+    });
+    return { error: error ? error.message : null };
+  })();
+
+  pendingTokenVerifications.set(tokenHash, promise);
+  return promise;
+}
+
+function exchangeCodeOnce(
+  code: string
+): Promise<{ hasSession: boolean; error: string | null }> {
+  const existing = pendingCodeExchanges.get(code);
+  if (existing) {
+    return existing;
+  }
+
+  const promise = (async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    return {
+      hasSession: Boolean(data?.session),
+      error: error ? error.message : null,
+    };
+  })();
+
+  pendingCodeExchanges.set(code, promise);
+  return promise;
+}
+
+function formatLinkErrorMessage(
+  errorCode: string | null,
+  rawErrorDescription: string | null
+): string {
+  if (errorCode === "otp_expired") {
+    return "This password reset link has expired or was already used (for example, by an email preview/security scanner or clicking an older link). Request a new reset link below and open the latest email directly in this browser.";
+  }
+  if (rawErrorDescription) {
+    const lower = rawErrorDescription.toLowerCase();
+    if (lower.includes("code verifier") || lower.includes("pkce")) {
+      return "Please request a new reset link below and open it in this same browser so your recovery session can be verified.";
+    }
+    return rawErrorDescription;
+  }
+  return "This password reset link is invalid or has expired. Request a new reset link below.";
+}
+
 function formatUpdatePasswordError(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
   if (lower.includes("different from the old password")) {
@@ -23,16 +94,37 @@ function formatUpdatePasswordError(rawMessage: string): string {
   return rawMessage || "Could not update your password. Please try again.";
 }
 
-export function ResetPasswordClient() {
+interface ResetPasswordClientProps {
+  initialErrorCode?: string | null;
+  initialErrorDescription?: string | null;
+}
+
+export function ResetPasswordClient({
+  initialErrorCode = null,
+  initialErrorDescription = null,
+}: ResetPasswordClientProps) {
   const [status, setStatus] = useState<
     "checking" | "ready" | "invalid" | "updated"
-  >("checking");
+  >(() => (initialErrorCode || initialErrorDescription ? "invalid" : "checking"));
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(() =>
+    initialErrorCode || initialErrorDescription
+      ? formatLinkErrorMessage(initialErrorCode, initialErrorDescription)
+      : null
+  );
   const [isUpdating, setIsUpdating] = useState(false);
 
+  const [resendEmail, setResendEmail] = useState("");
+  const [resendError, setResendError] = useState<string | null>(null);
+  const [resendSuccess, setResendSuccess] = useState<string | null>(null);
+  const [isResending, setIsResending] = useState(false);
+
   useEffect(() => {
+    if (initialErrorCode || initialErrorDescription) {
+      return;
+    }
+
     let active = true;
     const supabase = createClient();
 
@@ -42,6 +134,7 @@ export function ResetPasswordClient() {
       if (!active) return;
       if (event === "PASSWORD_RECOVERY" || session) {
         setStatus((prev) => (prev === "updated" ? "updated" : "ready"));
+        setErrorMessage(null);
       }
     });
 
@@ -51,16 +144,18 @@ export function ResetPasswordClient() {
         window.location.hash.replace(/^#/, "")
       );
 
-      const urlError =
-        search.get("error_description") ||
-        hashParams.get("error_description") ||
+      const urlErrorCode =
+        search.get("error_code") ||
+        hashParams.get("error_code") ||
         search.get("error") ||
         hashParams.get("error");
+      const urlErrorDescription =
+        search.get("error_description") || hashParams.get("error_description");
 
-      if (urlError) {
+      if (urlErrorCode || urlErrorDescription) {
         if (!active) return;
         setErrorMessage(
-          "This password reset link is invalid or has expired. Please request a new reset email."
+          formatLinkErrorMessage(urlErrorCode, urlErrorDescription)
         );
         setStatus("invalid");
         return;
@@ -69,38 +164,76 @@ export function ResetPasswordClient() {
       const tokenHash = search.get("token_hash");
       const otpType = search.get("type");
       if (tokenHash && otpType === "recovery") {
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: "recovery",
-        });
+        const result = await verifyRecoveryTokenOnce(tokenHash);
         if (!active) return;
-        if (error) {
+        if (result.error) {
           setErrorMessage(
-            "This password reset link is invalid or has expired. Please request a new reset email."
+            formatLinkErrorMessage("otp_expired", result.error)
           );
           setStatus("invalid");
           return;
         }
+        window.history.replaceState(
+          window.history.state,
+          "",
+          window.location.pathname
+        );
         setStatus("ready");
         return;
       }
 
-      // createBrowserClient automatically exchanges ?code=... or #access_token=...
-      // during initialization, which getSession() awaits.
+      // createBrowserClient exchanges ?code=... or #access_token=... during
+      // initialization, which getSession() awaits.
+      const authCode = search.get("code");
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
 
       if (!active) return;
 
       if (session) {
         setStatus("ready");
-      } else {
+        return;
+      }
+
+      // If client singleton was already initialized earlier and URL still has ?code=,
+      // run a single deduplicated code exchange cleanly.
+      if (authCode) {
+        const exchangeResult = await exchangeCodeOnce(authCode);
+        if (!active) return;
+        if (exchangeResult.hasSession) {
+          window.history.replaceState(
+            window.history.state,
+            "",
+            window.location.pathname
+          );
+          setStatus("ready");
+          return;
+        }
         setErrorMessage(
-          "No active password recovery session was found. Please request a new reset link from Admin Login."
+          formatLinkErrorMessage(
+            null,
+            exchangeResult.error ||
+              "Could not verify this password reset link in the current browser session. Request a fresh reset link below and open it in this same browser."
+          )
         );
         setStatus("invalid");
+        return;
       }
+
+      if (sessionError) {
+        setErrorMessage(
+          formatLinkErrorMessage(null, sessionError.message)
+        );
+        setStatus("invalid");
+        return;
+      }
+
+      setErrorMessage(
+        "No active password recovery session was found. Request a new password reset link below."
+      );
+      setStatus("invalid");
     }
 
     void verifyRecoverySession();
@@ -109,7 +242,7 @@ export function ResetPasswordClient() {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [initialErrorCode, initialErrorDescription]);
 
   const handleUpdatePassword = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -148,6 +281,47 @@ export function ResetPasswordClient() {
         "Unable to update password right now. Please check your connection and try again."
       );
       setIsUpdating(false);
+    }
+  };
+
+  const handleResendReset = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setResendError(null);
+    setResendSuccess(null);
+
+    const trimmedEmail = resendEmail.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setResendError("Please enter a valid admin email address.");
+      return;
+    }
+
+    setIsResending(true);
+
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/admin/reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        trimmedEmail,
+        { redirectTo }
+      );
+
+      if (error) {
+        setResendError(
+          error.message || "Unable to send the reset email right now."
+        );
+        setIsResending(false);
+        return;
+      }
+
+      setResendSuccess(
+        "Password reset email sent. Open the newest link once directly in this browser."
+      );
+      setIsResending(false);
+    } catch {
+      setResendError(
+        "Unable to reach the authentication service. Please check your connection and try again."
+      );
+      setIsResending(false);
     }
   };
 
@@ -202,12 +376,64 @@ export function ResetPasswordClient() {
                 </div>
               )}
 
+              <form onSubmit={handleResendReset} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="resend-admin-email"
+                    className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3b473d]"
+                  >
+                    Admin Email
+                  </label>
+                  <input
+                    id="resend-admin-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    disabled={isResending}
+                    value={resendEmail}
+                    onChange={(e) => {
+                      setResendEmail(e.target.value);
+                      if (resendError) setResendError(null);
+                      if (resendSuccess) setResendSuccess(null);
+                    }}
+                    placeholder="Enter your admin email"
+                    className="mt-2 w-full rounded-md border border-[#d6cfc0] bg-[#faf7f0] px-4 py-3 text-sm text-[#1c221d] placeholder:text-[#8c948c] transition-colors focus:border-[#1c442d] focus:bg-white focus:outline-none disabled:opacity-65"
+                  />
+                </div>
+
+                {resendError && (
+                  <div
+                    role="alert"
+                    className="rounded-md border border-[#e5c7c2] bg-[#fdf2f0] px-4 py-3 text-xs font-medium leading-relaxed text-[#8b2d22]"
+                  >
+                    {resendError}
+                  </div>
+                )}
+
+                {resendSuccess && (
+                  <div
+                    role="status"
+                    className="rounded-md border border-[#c4d0bd] bg-[#e9efe5] px-4 py-3 text-xs font-medium leading-relaxed text-[#1c442d]"
+                  >
+                    {resendSuccess}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isResending}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1c442d] px-6 py-3 text-sm font-medium text-[#faf7f0] transition-colors hover:bg-[#153522] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {isResending ? "Sending reset link..." : "Send New Reset Link"}
+                  <ArrowRightIcon className="h-4 w-4" />
+                </button>
+              </form>
+
               <Link
                 href="/admin/login"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#1c442d] px-6 py-3 text-sm font-medium text-[#faf7f0] transition-colors hover:bg-[#153522]"
+                className="block text-center text-xs font-medium text-[#1c442d] transition-colors hover:underline"
               >
-                Return to Admin Login
-                <ArrowRightIcon className="h-4 w-4" />
+                &larr; Return to Admin Login
               </Link>
             </div>
           )}
