@@ -23,7 +23,8 @@ import {
   uploadProductImage,
   validateProductImageFile,
 } from "@/lib/storage";
-import { CloseIcon, LeafIcon } from "./Icons";
+import { formatUpdatePasswordError } from "@/lib/supabase/authHelpers";
+import { CloseIcon } from "./Icons";
 
 interface AdminDashboardClientProps {
   initialCategories: ProductCategory[];
@@ -103,6 +104,14 @@ export function AdminDashboardClient({
   const [isSavingModal, setIsSavingModal] = useState(false);
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordModalError, setPasswordModalError] = useState<string | null>(
+    null
+  );
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -517,34 +526,123 @@ export function AdminDashboardClient({
     }
   };
 
+  const openChangePasswordModal = () => {
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setPasswordModalError(null);
+    setChangePasswordOpen(true);
+  };
+
+  const closeChangePasswordModal = () => {
+    if (isUpdatingPassword) return;
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setPasswordModalError(null);
+    setChangePasswordOpen(false);
+  };
+
+  const handleChangePassword = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    setPasswordModalError(null);
+
+    if (newPassword.length < 6) {
+      setPasswordModalError("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setPasswordModalError(
+        "Passwords do not match. Please enter the same password."
+      );
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setPasswordModalError(
+          "Your admin session has expired. Please sign in again before changing your password."
+        );
+        setIsUpdatingPassword(false);
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (error) {
+        setPasswordModalError(formatUpdatePasswordError(error.message));
+        setIsUpdatingPassword(false);
+        return;
+      }
+
+      setNewPassword("");
+      setConfirmNewPassword("");
+      setPasswordModalError(null);
+      setChangePasswordOpen(false);
+      setNotice({
+        type: "success",
+        text: "Your admin password has been updated successfully.",
+      });
+    } catch {
+      setPasswordModalError(
+        "Unable to update password right now. Please check your connection and try again."
+      );
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
   const modalPreviewSrc = previewObjectUrl || formImageUrl.trim();
 
   return (
     <div className="min-h-screen bg-[#faf7f0] text-[#1c221d]">
       {/* Dedicated Admin Header (Separate from public navbar) */}
       <header className="border-b border-[#dfd8ca] bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-16 max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#1c442d] text-[#faf7f0]">
-              <LeafIcon className="h-4 w-4" />
+            <Link
+              href="/admin/dashboard"
+              className="inline-flex shrink-0 items-center focus:outline-none"
+            >
+              <Image
+                src="/assets/brand/velan-commercials-logo-transparent.png"
+                alt="VELAN COMMERCIALS - Import & Export"
+                width={844}
+                height={165}
+                priority
+                className="h-8 w-auto max-w-[175px] object-contain sm:h-9 sm:max-w-[215px]"
+              />
+            </Link>
+            <span className="rounded bg-[#e9efe5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
+              Admin Only
             </span>
-            <div>
-              <span className="font-serif text-base font-semibold text-[#1c221d]">
-                VELAN COMMERCIALS
-              </span>
-              <span className="ml-2 rounded bg-[#e9efe5] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1c442d]">
-                Admin Only
-              </span>
-            </div>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-medium sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium sm:gap-3.5 sm:text-sm">
             <Link
               href="/"
               className="text-[#4d594f] transition-colors hover:text-[#1c442d]"
             >
               Public Site
             </Link>
+            <button
+              type="button"
+              onClick={openChangePasswordModal}
+              className="rounded-md border border-[#d6cfc0] px-3 py-1.5 text-[#1c221d] transition-colors hover:bg-[#f3efe4]"
+            >
+              Change Password
+            </button>
             <button
               type="button"
               onClick={handleSignOut}
@@ -1235,6 +1333,118 @@ export function AdminDashboardClient({
                     : modalMode === "add"
                     ? "Save New Product"
                     : "Save Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Authenticated Change Password Modal */}
+      {changePasswordOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#121c15]/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={closeChangePasswordModal}
+        >
+          <div
+            className="relative my-8 w-full max-w-md rounded-lg border border-[#dfd8ca] bg-[#faf7f0] p-6 shadow-xl sm:p-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              disabled={isUpdatingPassword}
+              onClick={closeChangePasswordModal}
+              aria-label="Close modal"
+              className="absolute right-4 top-4 rounded-md p-1.5 text-[#536256] hover:bg-[#e9efe5] hover:text-[#1c221d] disabled:opacity-50"
+            >
+              <CloseIcon className="h-5 w-5" />
+            </button>
+
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#8a5b2e]">
+              Account Security
+            </p>
+            <h2 className="mt-1 font-serif text-2xl font-semibold text-[#1c221d]">
+              Change Password
+            </h2>
+            <p className="mt-1.5 text-sm text-[#4d594f]">
+              Update the password for your currently signed-in admin account.
+            </p>
+
+            <form onSubmit={handleChangePassword} className="mt-6 space-y-4">
+              <div>
+                <label
+                  htmlFor="dashboard-new-password"
+                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3b473d]"
+                >
+                  New Password
+                </label>
+                <input
+                  id="dashboard-new-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  disabled={isUpdatingPassword}
+                  value={newPassword}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value);
+                    if (passwordModalError) setPasswordModalError(null);
+                  }}
+                  placeholder="Enter new password"
+                  className="mt-1.5 w-full rounded-md border border-[#d6cfc0] bg-white px-3.5 py-2.5 text-sm text-[#1c221d] focus:border-[#1c442d] focus:outline-none disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="dashboard-confirm-password"
+                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3b473d]"
+                >
+                  Confirm New Password
+                </label>
+                <input
+                  id="dashboard-confirm-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  disabled={isUpdatingPassword}
+                  value={confirmNewPassword}
+                  onChange={(e) => {
+                    setConfirmNewPassword(e.target.value);
+                    if (passwordModalError) setPasswordModalError(null);
+                  }}
+                  placeholder="Re-enter new password"
+                  className="mt-1.5 w-full rounded-md border border-[#d6cfc0] bg-white px-3.5 py-2.5 text-sm text-[#1c221d] focus:border-[#1c442d] focus:outline-none disabled:opacity-60"
+                />
+              </div>
+
+              {passwordModalError && (
+                <div
+                  role="alert"
+                  className="rounded-md border border-[#e5c7c2] bg-[#fdf2f0] px-4 py-3 text-xs font-medium leading-relaxed text-[#8b2d22]"
+                >
+                  {passwordModalError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  disabled={isUpdatingPassword}
+                  onClick={closeChangePasswordModal}
+                  className="rounded-md border border-[#cfc8b6] px-4 py-2 text-sm font-medium text-[#3b473d] hover:bg-[#f3efe4] disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingPassword}
+                  className="rounded-md bg-[#1c442d] px-5 py-2 text-sm font-medium text-[#faf7f0] hover:bg-[#153522] disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {isUpdatingPassword ? "Updating..." : "Update Password"}
                 </button>
               </div>
             </form>

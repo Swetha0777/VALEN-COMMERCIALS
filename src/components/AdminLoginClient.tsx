@@ -1,10 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowRightIcon, LeafIcon } from "./Icons";
+import {
+  formatResetRequestError,
+  getAdminResetRedirectUrl,
+} from "@/lib/supabase/authHelpers";
+import { ArrowRightIcon } from "./Icons";
 
 function formatLoginErrorMessage(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
@@ -21,17 +26,6 @@ function formatLoginErrorMessage(rawMessage: string): string {
     return "Too many login attempts. Please wait a moment and try again.";
   }
   return rawMessage || "Unable to sign in right now. Please try again.";
-}
-
-function formatResetRequestError(rawMessage: string): string {
-  const lower = rawMessage.toLowerCase();
-  if (lower.includes("invalid format") || lower.includes("unable to validate email")) {
-    return "Please enter a valid admin email address.";
-  }
-  if (lower.includes("too many requests") || lower.includes("rate limit")) {
-    return "Too many password reset requests. Please wait a moment and try again.";
-  }
-  return rawMessage || "Unable to send the password reset email. Please try again.";
 }
 
 export function AdminLoginClient() {
@@ -114,7 +108,7 @@ export function AdminLoginClient() {
 
     try {
       const supabase = createClient();
-      const redirectTo = `${window.location.origin}/admin/reset-password`;
+      const redirectTo = getAdminResetRedirectUrl();
       const { error } = await supabase.auth.resetPasswordForEmail(
         trimmedEmail,
         { redirectTo }
@@ -140,19 +134,16 @@ export function AdminLoginClient() {
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#faf7f0] px-4 py-10 sm:px-6">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#1c442d] text-[#faf7f0]">
-            <LeafIcon className="h-4.5 w-4.5" />
-          </span>
-          <span className="flex flex-col">
-            <span className="font-serif text-base font-semibold tracking-tight text-[#1c221d]">
-              VELAN COMMERCIALS
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#536256]">
-              Admin Portal
-            </span>
-          </span>
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-4">
+        <Link href="/" className="inline-flex shrink-0 items-center py-0.5 focus:outline-none">
+          <Image
+            src="/assets/brand/velan-commercials-logo-transparent.png"
+            alt="VELAN COMMERCIALS - Import & Export"
+            width={844}
+            height={165}
+            priority
+            className="h-8 w-auto max-w-[195px] object-contain sm:h-10 sm:max-w-[235px]"
+          />
         </Link>
 
         <Link

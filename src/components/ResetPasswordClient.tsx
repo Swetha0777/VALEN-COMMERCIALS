@@ -1,9 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { ArrowRightIcon, CheckCircleIcon, LeafIcon } from "./Icons";
+import {
+  formatResetRequestError,
+  formatUpdatePasswordError,
+  getAdminResetRedirectUrl,
+} from "@/lib/supabase/authHelpers";
+import { ArrowRightIcon, CheckCircleIcon } from "./Icons";
 
 // Deduplicate one-time token/code verifications across React StrictMode
 // double-mounts so a single-use recovery credential is never consumed twice.
@@ -74,24 +80,6 @@ function formatLinkErrorMessage(
     return rawErrorDescription;
   }
   return "This password reset link is invalid or has expired. Request a new reset link below.";
-}
-
-function formatUpdatePasswordError(rawMessage: string): string {
-  const lower = rawMessage.toLowerCase();
-  if (lower.includes("different from the old password")) {
-    return "Your new password must be different from your current password.";
-  }
-  if (lower.includes("at least")) {
-    return rawMessage;
-  }
-  if (
-    lower.includes("session") ||
-    lower.includes("expired") ||
-    lower.includes("token")
-  ) {
-    return "This password reset link is invalid or has expired. Please request a new reset link.";
-  }
-  return rawMessage || "Could not update your password. Please try again.";
 }
 
 interface ResetPasswordClientProps {
@@ -182,9 +170,10 @@ export function ResetPasswordClient({
         return;
       }
 
-      // createBrowserClient exchanges ?code=... or #access_token=... during
-      // initialization, which getSession() awaits.
-      const authCode = search.get("code");
+      // Inspect initialize() result directly so any PKCE/URL exchange error
+      // encountered by GoTrueClient._initialize() is surfaced accurately instead
+      // of calling exchangeCodeForSession() a second time after verifier eviction.
+      const initResult = await supabase.auth.initialize();
       const {
         data: { session },
         error: sessionError,
@@ -193,14 +182,34 @@ export function ResetPasswordClient({
       if (!active) return;
 
       if (session) {
-        setStatus("ready");
+        const { error: userError } = await supabase.auth.getUser();
+        if (!active) return;
+        if (!userError) {
+          setStatus("ready");
+          return;
+        }
+      }
+
+      if (initResult?.error) {
+        const initCode =
+          "code" in initResult.error &&
+          typeof initResult.error.code === "string"
+            ? initResult.error.code
+            : null;
+        setErrorMessage(
+          formatLinkErrorMessage(initCode, initResult.error.message)
+        );
+        setStatus("invalid");
         return;
       }
 
-      // If client singleton was already initialized earlier and URL still has ?code=,
-      // run a single deduplicated code exchange cleanly.
-      if (authCode) {
-        const exchangeResult = await exchangeCodeOnce(authCode);
+      // Only run manual exchangeCodeForSession() when ?code= is STILL in the URL
+      // (meaning GoTrueClient._initialize() ran earlier on another route before
+      // client navigation and did not process or strip this URL's code).
+      const remainingSearch = new URLSearchParams(window.location.search);
+      const remainingAuthCode = remainingSearch.get("code");
+      if (remainingAuthCode) {
+        const exchangeResult = await exchangeCodeOnce(remainingAuthCode);
         if (!active) return;
         if (exchangeResult.hasSession) {
           window.history.replaceState(
@@ -262,6 +271,19 @@ export function ResetPasswordClient({
 
     try {
       const supabase = createClient();
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        setErrorMessage(
+          "Your recovery session has expired. Please request a fresh password reset link."
+        );
+        setIsUpdating(false);
+        return;
+      }
+
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
       });
@@ -274,6 +296,8 @@ export function ResetPasswordClient({
 
       // Clear recovery session cleanly so returning to /admin/login displays the login screen.
       await supabase.auth.signOut().catch(() => {});
+      setNewPassword("");
+      setConfirmPassword("");
       setStatus("updated");
       setIsUpdating(false);
     } catch {
@@ -299,16 +323,14 @@ export function ResetPasswordClient({
 
     try {
       const supabase = createClient();
-      const redirectTo = `${window.location.origin}/admin/reset-password`;
+      const redirectTo = getAdminResetRedirectUrl();
       const { error } = await supabase.auth.resetPasswordForEmail(
         trimmedEmail,
         { redirectTo }
       );
 
       if (error) {
-        setResendError(
-          error.message || "Unable to send the reset email right now."
-        );
+        setResendError(formatResetRequestError(error.message));
         setIsResending(false);
         return;
       }
@@ -327,19 +349,16 @@ export function ResetPasswordClient({
 
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#faf7f0] px-4 py-10 sm:px-6">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <Link href="/" className="inline-flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#1c442d] text-[#faf7f0]">
-            <LeafIcon className="h-4.5 w-4.5" />
-          </span>
-          <span className="flex flex-col">
-            <span className="font-serif text-base font-semibold tracking-tight text-[#1c221d]">
-              VELAN COMMERCIALS
-            </span>
-            <span className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#536256]">
-              Admin Portal
-            </span>
-          </span>
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-4">
+        <Link href="/" className="inline-flex shrink-0 items-center py-0.5 focus:outline-none">
+          <Image
+            src="/assets/brand/velan-commercials-logo-transparent.png"
+            alt="VELAN COMMERCIALS - Import & Export"
+            width={844}
+            height={165}
+            priority
+            className="h-8 w-auto max-w-[195px] object-contain sm:h-10 sm:max-w-[235px]"
+          />
         </Link>
 
         <Link
