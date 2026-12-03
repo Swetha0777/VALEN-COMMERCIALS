@@ -8,7 +8,7 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="bg-[#faf7f0] pb-16 pt-10 sm:pb-20 sm:pt-14 lg:pb-24 lg:pt-16"
+      className="bg-[#faf7f0] pb-8 pt-10 sm:pb-10 sm:pt-14 lg:pb-12 lg:pt-16"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
@@ -92,6 +92,19 @@ export function HeroSection() {
               </Link>
             ))}
           </div>
+        </div>
+
+        {/* Supplier Trust Statement */}
+        <div className="mt-8 border-t border-[#dfd8ca]/75 pt-6 text-center sm:mt-9">
+          <p className="font-serif text-xl font-semibold tracking-tight text-[#1c442d] sm:text-2xl">
+            <span className="rounded bg-[#e9efe5] px-2 py-0.5 text-[#1c442d]">
+              30+
+            </span>{" "}
+            <span className="italic">Trusted Suppliers</span>
+          </p>
+          <p className="mt-1.5 font-serif text-xs italic text-[#536256] sm:text-sm">
+            Our products are sourced through a network of 30+ trusted suppliers.
+          </p>
         </div>
       </div>
     </section>
